@@ -1,2 +1,12 @@
 .DS_Store
 prep/PSDstuff.scd
+
+# Editor backups
+*~
+\#*\#
+.#*
+
+# REAPER backups and undo history
+*.rpp-bak
+*.RPP-bak
+*.RPP-UNDO
