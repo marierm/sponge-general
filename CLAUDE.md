@@ -1,0 +1,81 @@
+# CLAUDE.md
+
+Context for working on this repo. See README.md for the user-facing overview.
+
+## What this is
+
+SuperCollider code (written over many years by Martin Marier) for "the sponge",
+a WiFi gestural controller (Feather M0 + WiFi101, 2× LSM6DS3, 2 FSRs, 10
+buttons) played solo or in a quintet. Firmware lives in `spongeCode/`
+(PlatformIO). Audio goes SC → REAPER (mixer/reverb/recording); a stage display
+runs in Open Stage Control.
+
+## Priorities and decisions (from the author)
+
+- **macOS first, but cross-platform is a goal**: macOS, Windows, Linux,
+  Raspberry Pi. Don't add Mac-only assumptions without a `Platform.case`
+  branch; prefer `Platform.*Dir`, `resolveRelative`, `+/+` over hard-coded paths.
+- `prep/init.scd` should become the project's own SC init (replacing the user's
+  `startup.scd`): server options, audio device, REAPER launch, MIDI.
+- Documentation scope right now: `main.scd` with **one** sponge. Quintet docs come later.
+- README is in **English**, for the author and collaborators. Performer
+  instructions (how to play) go in a **separate** document, not the README.
+- `spongeCode/` (PlatformIO) is the canonical firmware; `spongeCode_arduino/` is legacy.
+- The FM voice is the one in active use. Rzn and Pop voices should be revived soon.
+- `piReaStream/` and `piano_stuff/` are experimental or unrelated: ignore them.
+- Planned: mmExtensions as a git submodule, WAVs to Git LFS, backups (`*~`,
+  `#*#`, `*.rpp-bak`) in `.gitignore`, credentials out of the firmware source,
+  runtime discovery of the computer instead of a hard-coded IP or multicast
+  (multicast was unreliable on Windows/macOS).
+- Sponge identities aren't clearly inventoried yet. Names (rubik, zebra,
+  stripes, ana, flowers, brown) come from the fabric sleeves; there are 4–5
+  sponges left.
+- The fixes come later, as the author asks for them. Don't fix things you
+  weren't asked to.
+
+## Code conventions
+
+- "Classes" are **closures returning Events**, not real SC classes:
+  `~cFoo = { arg ...; var state; var method = {...}; (method: {|self| method.value}, ...) }`.
+  Files in `prep/` define them; `main.scd` loads them with `loadRelative`.
+  Private state lives in closure `var`s; the returned Event exposes getters and methods.
+- Each "class" has `prep` (async setup, must run inside a Routine because of
+  `s.sync`/`wait`), plus `playMe`/`stopMe`/`freeMe`-style methods.
+- Global state is in environment variables: `~sponges[name]` (cSponge), and
+  `~voices[name]` is a List of voices (index 0 = FM, 1 = melo/rzn, 2 = pop,
+  3 = flm player, 4 = feu player).
+- Real classes (`SpongeFeather`, `Feature`, `ButtonBank`, `ButtonInput`,
+  `Looper`, `PresetInterpolatorServer`) live in **mmExtensions**, a separate repo:
+  https://github.com/marierm/mmExtensions, installed at
+  `~/Library/Application Support/SuperCollider/Extensions/mmExtensions`
+  (a git clone). Look there when a class isn't defined here. It may need fixes too.
+- Preset files `*.pri` are loaded with
+  `("fm0*").resolveRelative.pathMatch.sort.last`, so the newest date wins.
+  Keep the `prefix_YYYY-MM-DD.pri` naming.
+
+## Git
+
+- Make small commits, one change each.
+- Write a single-line commit message, with no body and no trailer (no
+  `Co-Authored-By`).
+- Start it with a gitmoji, a type and a scope:
+  `✨feat(component): Add this thing`. The ones in use: `✨feat`, `🐛fix`,
+  `📝doc`, `♻️refactor`, `🧪test`, `💄style`, `🔥remove`, `⬆️update`.
+
+## Gotchas
+
+- `main.scd` and the other top-level `.scd` files are **interactive
+  documents**: scratch lines and test code sit around the main
+  `( { ... }.fork; )` block. Not meant to be run top to bottom.
+- `cSponge.scd` repeats almost the same block for each mode (pitch/harmo ×
+  FM/Rzn/Pop). A change to one mode usually has to be made in the others too.
+- Button numbering: 0–4 = left hand (modifiers in mode 0; button 4 = bit 0,
+  button 0 = bit 4); 5–9 = right hand (9 = finger 1). Pitch/chord index =
+  `conversionTable[level & 30]` (bit-reversed, LSB dropped).
+- Ports: sponge → SC on 50501 (`/sponge`, 9 ints, 20 ms); sponge listens on
+  50502; Open Stage Control receives on 56666, UI on 8000.
+- SC output for sponge n is on buses `n*2, n*2+1` → REAPER tracks `sc_1+2`, `sc_3+4`, …
+- `*.rpp` / `*.RPP` REAPER files change every time REAPER saves. Don't commit
+  them unless asked.
+- You can't run SuperCollider or test with real hardware from here. Say what
+  should be tested by hand in SC.
