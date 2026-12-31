@@ -10,3 +10,6 @@ prep/PSDstuff.scd
 *.rpp-bak
 *.RPP-bak
 *.RPP-UNDO
+
+# REAPER waveform caches
+*.reapeaks
