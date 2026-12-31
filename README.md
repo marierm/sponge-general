@@ -1,0 +1,219 @@
+# sponge-general
+
+SuperCollider code, firmware, and session files for **the sponge**: a
+wireless, hand-held gestural controller (accelerometers, pressure sensors,
+buttons, all wrapped in a foam "sponge" with a fabric sleeve) used as a
+musical instrument, solo or in a quintet.
+
+This README is for me and collaborators working on the code. Performers who
+want to learn to *play* the sponge should get a dedicated guide (not written
+yet — see [Roadmap](#roadmap)).
+
+> Status: this document currently covers **`main.scd` with a single sponge**.
+> The quintet setup (up to 5 sponges) will be documented later.
+
+---
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Repository layout](#repository-layout)
+- [Requirements](#requirements)
+- [Running `main.scd` with one sponge](#running-mainscd-with-one-sponge)
+- [The FM voice](#the-fm-voice)
+- [Button modes (developer overview)](#button-modes-developer-overview)
+- [OSC reference](#osc-reference)
+- [Firmware](#firmware)
+- [Roadmap](#roadmap)
+
+---
+
+## How it works
+
+```
+ ┌────────────┐  OSC /sponge  ┌───────────────────────┐   audio   ┌──────────┐
+ │  sponge    │ ─────────────▶│ SuperCollider         │ ────────▶ │  REAPER  │ ─▶ outputs
+ │ (Feather   │   UDP 50501   │  SpongeFeather        │ (BlackHole│  mixer,  │    / recording
+ │  M0 WiFi)  │   every 20 ms │  → features → voices  │  on Mac)  │  reverb  │
+ └────────────┘               └───────────┬───────────┘           └──────────┘
+                                          │ OSC (port 56666)
+                                          ▼
+                                 Open Stage Control
+                                 (stage display: octave, loop states)
+```
+
+1. The sponge streams its raw sensor data over WiFi as OSC.
+2. In SuperCollider, `SpongeFeather` (from
+   [mmExtensions](https://github.com/marierm/mmExtensions)) receives it and
+   computes *features* (high-passed / band-passed accelerometer axes, bend, …)
+   on control buses.
+3. A `ButtonBank` turns the 10 buttons into a modal keyboard (modifiers,
+   modes, multi-clicks).
+4. *Voices* (FM synth, resonators, pops, sample players) are driven by those
+   features. Timbre is controlled by a `PresetInterpolatorServer` that maps
+   the 6 accelerometer axes into a preset space (stored in `*.pri` files).
+5. Audio goes to REAPER, which acts as the mixer: it mixes the sponges, adds
+   reverb and other effects, routes to the outputs, and records jams and
+   shows.
+6. Open Stage Control shows a stage display (current octave, looper state)
+   for the performers.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `main.scd` | **Main performance patch.** Boots everything and creates the sponges and their voices. Also has scratch/test snippets at the top and bottom. |
+| `prep/init.scd` | Work in progress: project-specific SuperCollider initialization (server options, audio device, REAPER launch, MIDI). Meant to replace each user's `startup.scd` and to work on all platforms. |
+| `prep/cSponge.scd` | `~cSponge`: one sponge + its full button/mode system (FM, Rzn and Pop voices). |
+| `prep/cSimpleSponge.scd` | `~cSimpleSponge`: simplified version for children/installations (pitch mode only). |
+| `prep/cFm.scd` | `~cFmManager`: the FM voice (6 operators via `FM7`), damping, pitch, chords, looper. |
+| `prep/cLooper.scd` | `~cLooper`: audio looper used by the voices. |
+| `prep/cPopperRzn.scd`, `prep/cPopper.scd` | Resonator ("rzn") melody voice and "pop" voice. Not used recently. |
+| `prep/cPlayer.scd` | Sample-playback voice (`samples/01-flm.wav`, `05-feu.wav`, …). |
+| `prep/gui.scd` | `~quintetGui`: small SC window showing each sponge's octave and recording state. |
+| `prep/*.scd` (others) | Older pieces, sketches and experiments (nullateur, Leap Motion, video triggers, formants, …). |
+| `fm*_YYYY-MM-DD.pri`, `popMelo*.pri` | Saved preset-interpolator states. Code loads the **most recent** file matching the prefix (e.g. `fm0*`). |
+| `stageDisplay.json` | Open Stage Control session (stage display). |
+| `scRouting/scRouting.rpp` | REAPER project used with `main.scd` (tracks `sc_1+2` … `sc_9+10`, `micro`, `rvb`, `to-OBS`). |
+| `spongeCode/` | **Current firmware** (PlatformIO, Adafruit Feather M0). |
+| `spongeCode_arduino/` | Older Arduino IDE version of the firmware. Superseded by `spongeCode/`. |
+| `media/`, `samples/` | Audio files (to be moved to Git LFS). |
+| `instructions.org` / `.pdf` | Old (2017) French user guide. Partly out of date. |
+| `solo.scd`, `mainGras.scd`, `kidsVivier.scd`, `installation.scd`, `synths.scd` | Other/older setups. Not documented here yet. |
+| `piano_stuff/`, `piReaStream/` | Unrelated / experimental. Ignore for now. |
+
+## Requirements
+
+- **SuperCollider** (recent 3.x) and **sc3-plugins** (for `FM7`).
+- **mmExtensions**: <https://github.com/marierm/mmExtensions>, installed in
+  the SuperCollider user Extensions folder (`Platform.userExtensionDir`).
+  Provides `SpongeFeather`, `Feature`, `ButtonBank`, `Looper`,
+  `PresetInterpolatorServer`, etc. (Planned: include it as a git submodule.)
+- **Quarks**: see `installation.scd`. The list there is long and historical;
+  the minimal set actually needed for `main.scd` still has to be figured out.
+- **REAPER**: mixer / recorder.
+- **Open Stage Control**: stage display.
+- **macOS**: [BlackHole 64ch](https://existential.audio/blackhole/) to route
+  SuperCollider into REAPER (used by `prep/init.scd`).
+
+Platforms: macOS is the main platform. The goal is for the project to run on
+macOS, Windows, Linux and Raspberry Pi.
+
+## Running `main.scd` with one sponge
+
+1. **Power on the sponge** and make sure it is on the same network as the
+   computer, and that it sends to this computer's IP (see [Firmware](#firmware)).
+2. **Open `main.scd`** in SuperCollider.
+3. **Set the sponge's address and name** in the main block:
+   ```supercollider
+   ~ipsPrefix   = "192.168.1.";
+   ~ips         = [74];          // last byte of the sponge's IP
+   ~spongeNames = ["rubik"];     // name used for OSC addresses and in ~sponges / ~voices
+   ```
+   The name must match the addresses in `stageDisplay.json` (currently
+   `/rubik` and `/zebra`) for the stage display to work.
+4. **Evaluate the main `{ ... }.fork` block.** It:
+   - launches Open Stage Control with `stageDisplay.json` (OSC port 56666,
+     web UI on port 8000) and REAPER with `scRouting/scRouting.rpp`;
+   - sets the default tempo from MIDI note 64;
+   - boots the server and loads the `prep/c*.scd` files;
+   - for each sponge: creates a `~cSponge`, then adds a `~cFmManager` FM voice
+     (voice 0) using the newest `fm0*` preset file, with its notes and its 16 chords;
+   - posts `<name> ready.` when done.
+5. Play. Useful handles after boot:
+   ```supercollider
+   ~sponges[\rubik].sponge.gui;          // sensor/feature monitor
+   ~voices[\rubik][0].interpolator.gui;  // preset interpolator GUI (edit / save timbres)
+   OSCFunc.trace(true);                  // check that /sponge messages arrive
+   ```
+
+Audio output: sponge *n* (0-based) plays on buses `n*2` and `n*2+1`, i.e.
+sponge 0 → REAPER track `sc_1+2`.
+
+## The FM voice
+
+`~cFmManager` (in `prep/cFm.scd`) combines:
+
+- **Amplitude**: energy of the 6 high-passed accelerometer axes (shaking).
+- **Damping**: the 2 pressure sensors (FSR). Squeezing damps the sound;
+  past `fsrMuteThreshold` it mutes.
+- **Timbre**: the 6 accelerometer axes drive the preset interpolator (6
+  dimensions), which outputs the FM parameters.
+- **Pitch** = base notes + button offset (pitch mode) + bend + small detuning
+  from the interpolator.
+- **Chords**: in harmo mode, the buttons pick one of the `chords` arrays.
+- **Octave** up/down, and a **looper** (record / stop / undo loops).
+
+The octave and looper states are sent to Open Stage Control and to
+`~quintetGui`.
+
+## Button modes (developer overview)
+
+> Derived from `prep/cSponge.scd`. This is a summary for working on the code;
+> the performer guide will explain how to play.
+
+Buttons 0–4 are under the **left hand**, buttons 5–9 under the **right hand**.
+In mode 0, left-hand buttons are **modifiers** that make a binary "level"
+(button 4 = bit 0 … button 0 = bit 4).
+
+| Mode | Number | Purpose |
+|---|---|---|
+| Home | 0 | Right-hand buttons 9…5 select voice 0…4 (FM, melo/rzn, pop, flm, feu). With modifiers: start/stop the voice, or switch to that voice's pitch or harmo mode. |
+| FM pitch | 1 | Left hand sets a pitch offset (bit-reversed so it is playable). Right hand: play/stop (button 9, double-click stops), octave ±, looper. Button 5 returns home. |
+| FM harmo | 2 | Same, but the left hand selects a chord. |
+| Rzn pitch / harmo | 3 / 4 | Same layout for the resonator voice (voice 1). Not used recently. |
+| Pop pitch / harmo | 5 / 6 | Play/stop and looper for the pop voice (voice 2). Not used recently. |
+
+## OSC reference
+
+**Sponge → computer** (`/sponge`, UDP port 50501, sent from port 50502,
+every 20 ms), nine integers:
+
+| Arg | Meaning |
+|---|---|
+| `acc1x acc1y acc1z` | accelerometer 1, 16-bit signed |
+| `acc2x acc2y acc2z` | accelerometer 2, 16-bit signed |
+| `fsr1 fsr2` | pressure sensors, 12-bit unsigned |
+| `buttons` | 10 buttons in the 10 least significant bits |
+
+**SuperCollider → Open Stage Control** (`localhost:56666`) and to sclang itself:
+
+| Address | Value |
+|---|---|
+| `/<name>` | current octave |
+| `/<name>/recording` | 1 / 0 (sclang only, for `~quintetGui`) |
+| `/<name>/looper/<id>` | loop colour: Red = recording, DarkGreen = playing, Purple = fading out, Black = stopped |
+
+## Firmware
+
+`spongeCode/` is a PlatformIO project for the **Adafruit Feather M0 with
+ATWINC1500 (WiFi101)**, with two **LSM6DS3** IMUs on SPI (pins 18 / 19),
+10 buttons, 2 FSRs and an LED strip (pin 17).
+
+```sh
+cd spongeCode
+pio run -t upload
+```
+
+Known issues / to clean up:
+
+- The WiFi SSID/password and the destination IP are **hard-coded**. Multicast
+  (`224.0.0.1`) works well on Linux but was unreliable on Windows (and probably
+  macOS). We need a way to find the destination at runtime that works on every
+  platform, and a way to keep credentials out of the repo.
+- Hardware differences between sponges (e.g. one sponge uses pin 13 instead of
+  21 for a button) are handled by commenting/uncommenting lines.
+- The Arduino IDE copy in `spongeCode_arduino/` has drifted from the
+  PlatformIO version.
+
+## Roadmap
+
+- [ ] Finish `prep/init.scd` as a cross-platform project init (macOS, Windows, Linux, Raspberry Pi).
+- [ ] Add mmExtensions as a git submodule; pin the quarks actually needed.
+- [ ] Move `media/` and `samples/` to Git LFS.
+- [ ] Ignore editor/REAPER backups (`*~`, `#*#`, `*.rpp-bak`, `*.RPP-bak`).
+- [ ] Firmware: runtime discovery of the computer, credentials out of the repo, per-sponge config.
+- [ ] Make an inventory of the existing sponges (sleeve name, MAC, hardware quirks).
+- [ ] Revive the Rzn and Pop voices.
+- [ ] Document the quintet (5 sponges) setup.
+- [ ] Write a performer guide (how to play the sponge), separate from this README.
