@@ -60,7 +60,9 @@ runs in Open Stage Control.
   `Co-Authored-By`).
 - Start it with a gitmoji, a type and a scope:
   `✨feat(component): Add this thing`. The ones in use: `✨feat`, `🐛fix`,
-  `📝doc`, `♻️refactor`, `🧪test`, `💄style`, `🔥remove`, `⬆️update`.
+  `📝doc`, `♻️refactor`, `🧪test`, `💄style`, `🔥remove`, `⬆️update`,
+  `🙈ignore` (for `.gitignore`). Any other emoji is fine if it keeps to the
+  spirit of gitmoji.
 
 ## Gotchas
 
