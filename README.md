@@ -62,7 +62,7 @@ yet — see [Roadmap](#roadmap)).
 
 | Path | What it is |
 |---|---|
-| `main.scd` | **Main performance patch.** Boots everything and creates the sponges and their voices. Also has scratch/test snippets at the top and bottom. |
+| `main.scd` | **Main performance patch.** Boots everything and creates the sponges and their voices. |
 | `prep/init.scd` | Work in progress: project-specific SuperCollider initialization (server options, audio device, REAPER launch, MIDI). Meant to replace each user's `startup.scd` and to work on all platforms. |
 | `prep/cSponge.scd` | `~cSponge`: one sponge + its full button/mode system (FM, Rzn and Pop voices). |
 | `prep/cSimpleSponge.scd` | `~cSimpleSponge`: simplified version for children/installations (pitch mode only). |
