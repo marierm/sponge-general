@@ -21,6 +21,7 @@ yet — see [Roadmap](#roadmap)).
 - [Requirements](#requirements)
 - [Running `main.scd` with one sponge](#running-mainscd-with-one-sponge)
 - [The FM voice](#the-fm-voice)
+- [The sponges](#the-sponges)
 - [Button modes (developer overview)](#button-modes-developer-overview)
 - [OSC reference](#osc-reference)
 - [Firmware](#firmware)
@@ -77,6 +78,7 @@ yet — see [Roadmap](#roadmap)).
 | `scRouting/scRouting.rpp` | REAPER project used with `main.scd` (tracks `sc_1+2` … `sc_9+10`, `micro`, `rvb`, `to-OBS`). |
 | `mmExtensions/` | Git submodule: [mmExtensions](https://github.com/marierm/mmExtensions), the SuperCollider classes this project is built on. |
 | `setup.scd` | One-time setup: installs mmExtensions and the quarks. |
+| `sponges.scd` | The known sponges: name → end of MAC address. See [The sponges](#the-sponges). |
 | `spongeCode/` | **Current firmware** (PlatformIO, Adafruit Feather M0). |
 | `media/`, `samples/` | Audio files (WAVs stored in Git LFS). |
 | `instructions.org` / `.pdf` | Old (2017) French user guide. Partly out of date. |
@@ -126,21 +128,15 @@ macOS, Windows, Linux and Raspberry Pi.
 1. **Power on the sponge** and make sure it is on the same network as the
    computer, and that it sends to this computer's IP (see [Firmware](#firmware)).
 2. **Open `main.scd`** in SuperCollider.
-3. **Say which sponge to use, and its name,** in the main block. The easiest
-   is the end of its MAC address: the 4 characters of its setup network name
-   (`sponge-B7F6` → `"B7F6"`). SuperCollider then finds the sponge on the
-   network, whatever its IP:
+3. **Say which sponge to use** in the main block, by its name in
+   `sponges.scd`:
    ```supercollider
-   ~ipsPrefix   = "";
-   ~ips         = ["B7F6"];      // end of the MAC address (or a full IP, with ~ipsPrefix = "")
-   ~spongeNames = ["rubik"];     // name used for OSC addresses and in ~sponges / ~voices
+   ~spongeNames = ["rubik"];  // also used for OSC addresses and in ~sponges / ~voices
    ```
-   `SpongeDiscovery.list;` posts the MAC address and IP of every sponge that
-   is waiting for a computer. A fixed IP still works (`~ipsPrefix =
-   "192.168.1."; ~ips = [78];`), and so does `nil` for "the first sponge
-   found".
-   The name must match the addresses in `stageDisplay.json` (currently
-   `/rubik` and `/zebra`) for the stage display to work.
+   SuperCollider finds the sponge on the network by its MAC address,
+   whatever its IP. The name must also match the addresses in
+   `stageDisplay.json` (currently `/rubik` and `/zebra`) for the stage
+   display to work.
 4. **Evaluate the main `{ ... }.fork` block.** It:
    - launches Open Stage Control with `stageDisplay.json` (OSC port 56666,
      web UI on port 8000) and REAPER with `scRouting/scRouting.rpp`;
@@ -158,6 +154,23 @@ macOS, Windows, Linux and Raspberry Pi.
 
 Audio output: sponge *n* (0-based) plays on buses `n*2` and `n*2+1`, i.e.
 sponge 0 → REAPER track `sc_1+2`.
+
+## The sponges
+
+Each sponge is named after the print on its sleeve, and identified by its
+MAC address. `sponges.scd` maps names to the end of the MAC address, which
+is also the end of the sponge's setup network name (`sponge-B7F6`).
+
+| Name | MAC address | In `sponges.scd` | Notes |
+|---|---|---|---|
+| rubik | `F8:F0:05:F0:B7:F6` | `"B7F6"` | |
+| zebra | `F8:F0:05:F0:B2:EC` | `"B2EC"` | |
+| brown | `F8:F0:05:F0:BE:EA` | `"BEEA"` | |
+| ana | ? | | Not working. Its firmware needs pin 13 instead of 21 for one button. |
+
+To add a sponge: flash it, connect it to the network, run
+`SpongeDiscovery.list;` in SuperCollider (with no other session subscribed
+to it) and add its name and MAC address to `sponges.scd` and to this table.
 
 ## The FM voice
 
@@ -268,9 +281,9 @@ Known issues / to clean up:
 - [x] Ignore editor/REAPER backups (`*~`, `#*#`, `*.rpp-bak`, `*.RPP-bak`).
 - [x] Firmware: credentials out of the repo (set on the sponge with button 9 at power-on).
 - [x] Discovery: the sponge says hello, the computer subscribes (no hard-coded IP).
-- [ ] Firmware: per-sponge config (PlatformIO environments).
+- [ ] Firmware: per-sponge config (PlatformIO environments), if a sponge ever needs different hardware settings (e.g. ana).
 - [ ] Later: a Norns as access point for the sponges.
-- [ ] Make an inventory of the existing sponges (sleeve name, MAC, hardware quirks).
+- [x] Make an inventory of the existing sponges (sleeve name, MAC, hardware quirks).
 - [ ] Revive the Rzn and Pop voices.
 - [ ] Check that stopping loop playback works in harmo modes (an old open question).
 - [ ] Document the quintet (5 sponges) setup.
