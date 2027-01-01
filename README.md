@@ -93,7 +93,8 @@ yet — see [Roadmap](#roadmap)).
   in `mmExtensions/mmExtensions.quark`), plus Ctk and wslib for this
   project. `setup.scd` installs them all. (`installation.scd` is an old,
   much longer list.)
-- **REAPER**: mixer / recorder.
+- **REAPER** (7.61 or later): mixer / recorder. The `rvb` track of
+  `scRouting/scRouting.rpp` uses the ValhallaRoom 2 plugin.
 - **Open Stage Control**: stage display.
 - **macOS**: [BlackHole 64ch](https://existential.audio/blackhole/) to route
   SuperCollider into REAPER (used by `prep/init.scd`).
