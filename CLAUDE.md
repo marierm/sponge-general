@@ -41,7 +41,6 @@ runs in Open Stage Control.
   string or its end (e.g. `"B7F6"`, from the `sponge-B7F6` setup network),
   or nil (first unclaimed sponge). `cSponge` passes strings without a dot
   as a MAC. `SpongeDiscovery.list` posts sponges that are saying hello.
-- Planned: per-sponge PlatformIO environments for hardware differences.
 - Later: port to a Norns acting as the access point the sponges join.
 - The provisioning "domain name" is set to `192.168.1.1` on purpose: the
   WINC serves the page only when the Host header matches it, and a real name
@@ -49,9 +48,11 @@ runs in Open Stage Control.
   one), secure DNS or a VPN.
 - Button numbering: "button n" means SuperCollider's numbering (bit n of the
   buttons value), which is `butPins[9 - n]` in the firmware.
-- Sponge identities aren't clearly inventoried yet. Names (rubik, zebra,
-  stripes, ana, flowers, brown) come from the fabric sleeves; there are 4–5
-  sponges left.
+- Sponges are named after their sleeve print and identified by MAC address.
+  `sponges.scd` (name -> end of MAC, e.g. `rubik: "B7F6"`) is loaded by
+  `main.scd`; `~spongeNames` picks sponges by name. Working sponges: rubik,
+  zebra, brown (identical hardware). Ana (pin 13 instead of 21) isn't working,
+  so no per-sponge PlatformIO environments for now.
 - The fixes come later, as the author asks for them. Don't fix things you
   weren't asked to.
 
