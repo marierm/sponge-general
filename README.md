@@ -75,9 +75,11 @@ yet — see [Roadmap](#roadmap)).
 | `fm*_YYYY-MM-DD.pri`, `popMelo*.pri` | Saved preset-interpolator states. Code loads the **most recent** file matching the prefix (e.g. `fm0*`). |
 | `stageDisplay.json` | Open Stage Control session (stage display). |
 | `scRouting/scRouting.rpp` | REAPER project used with `main.scd` (tracks `sc_1+2` … `sc_9+10`, `micro`, `rvb`, `to-OBS`). |
+| `mmExtensions/` | Git submodule: [mmExtensions](https://github.com/marierm/mmExtensions), the SuperCollider classes this project is built on. |
+| `setup.scd` | One-time setup: installs mmExtensions and the quarks. |
 | `spongeCode/` | **Current firmware** (PlatformIO, Adafruit Feather M0). |
 | `spongeCode_arduino/` | Older Arduino IDE version of the firmware. Superseded by `spongeCode/`. |
-| `media/`, `samples/` | Audio files (to be moved to Git LFS). |
+| `media/`, `samples/` | Audio files (WAVs stored in Git LFS). |
 | `instructions.org` / `.pdf` | Old (2017) French user guide. Partly out of date. |
 | `solo.scd`, `mainGras.scd`, `kidsVivier.scd`, `installation.scd`, `synths.scd` | Other/older setups. Not documented here yet. |
 | `piano_stuff/`, `piReaStream/` | Unrelated / experimental. Ignore for now. |
@@ -85,16 +87,36 @@ yet — see [Roadmap](#roadmap)).
 ## Requirements
 
 - **SuperCollider** (recent 3.x) and **sc3-plugins** (for `FM7`).
-- **mmExtensions**: <https://github.com/marierm/mmExtensions>, installed in
-  the SuperCollider user Extensions folder (`Platform.userExtensionDir`).
-  Provides `SpongeFeather`, `Feature`, `ButtonBank`, `Looper`,
-  `PresetInterpolatorServer`, etc. (Planned: include it as a git submodule.)
-- **Quarks**: see `installation.scd`. The list there is long and historical;
-  the minimal set actually needed for `main.scd` still has to be figured out.
+- **mmExtensions**: <https://github.com/marierm/mmExtensions>, included as
+  a git submodule in `mmExtensions/`. Provides `SpongeFeather`, `Feature`,
+  `ButtonBank`, `Looper`, `PresetInterpolatorServer`, etc.
+- **Quarks**: MathLib, wslib and ddwCommon (needed by mmExtensions, declared
+  in `mmExtensions/mmExtensions.quark`), plus Ctk and wslib for this
+  project. `setup.scd` installs them all. (`installation.scd` is an old,
+  much longer list.)
 - **REAPER**: mixer / recorder.
 - **Open Stage Control**: stage display.
 - **macOS**: [BlackHole 64ch](https://existential.audio/blackhole/) to route
   SuperCollider into REAPER (used by `prep/init.scd`).
+
+### Setup
+
+1. Clone with the submodule:
+   ```sh
+   git clone --recurse-submodules git@github.com:marierm/sponge-general.git
+   ```
+   (In an existing clone: `git submodule update --init`.) The WAVs are in Git
+   LFS, so [git-lfs](https://git-lfs.com) must be installed.
+2. If an older copy of mmExtensions is in the Extensions folder
+   (`Platform.userExtensionDir`), remove it. Otherwise every class is
+   defined twice and the class library won't compile.
+3. Open `setup.scd` in SuperCollider and evaluate the block. It installs
+   mmExtensions as a local quark, along with its dependencies and the quarks
+   this project uses.
+4. Recompile the class library (*Language > Recompile Class Library*).
+
+To update mmExtensions: `git -C mmExtensions pull`, then commit the new
+submodule commit in this repo.
 
 Platforms: macOS is the main platform. The goal is for the project to run on
 macOS, Windows, Linux and Raspberry Pi.
@@ -209,9 +231,9 @@ Known issues / to clean up:
 ## Roadmap
 
 - [ ] Finish `prep/init.scd` as a cross-platform project init (macOS, Windows, Linux, Raspberry Pi).
-- [ ] Add mmExtensions as a git submodule; pin the quarks actually needed.
-- [ ] Move `media/` and `samples/` to Git LFS.
-- [ ] Ignore editor/REAPER backups (`*~`, `#*#`, `*.rpp-bak`, `*.RPP-bak`).
+- [x] Add mmExtensions as a git submodule; pin the quarks actually needed.
+- [x] Move `media/` and `samples/` to Git LFS.
+- [x] Ignore editor/REAPER backups (`*~`, `#*#`, `*.rpp-bak`, `*.RPP-bak`).
 - [ ] Firmware: runtime discovery of the computer, credentials out of the repo, per-sponge config.
 - [ ] Make an inventory of the existing sponges (sleeve name, MAC, hardware quirks).
 - [ ] Revive the Rzn and Pop voices.
