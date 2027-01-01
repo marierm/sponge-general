@@ -100,7 +100,8 @@ runs in Open Stage Control.
 ## Gotchas
 
 - `main.scd` contains only the boot block `( { ... }.fork; )`. Test and
-  logging snippets don't belong there: put them in a separate file. The other
+  logging snippets don't belong there: put them in a separate file
+  (audio line checks go in `lineCheck.scd`). The other
   top-level `.scd` files are still **interactive documents** (scratch lines
   around a main block), not meant to be run top to bottom.
 - `cSponge.scd` repeats almost the same block for each mode (pitch/harmo ×
