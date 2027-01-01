@@ -13,10 +13,11 @@
 
 	var prep = {
 		server = server ? Server.default;
-		ip.isNil.if({
-			netAddress = nil;
-		},{
-			netAddress = NetAddr(ip, 50502);
+		// ip: the sponge's IP address (e.g. "192.168.1.78"), its MAC address
+		// or the end of it (e.g. "B7F6", as in its setup network "sponge-B7F6"),
+		// or nil for the first sponge found. See SpongeFeather.
+		netAddress = ip.notNil.if({
+			ip.asString.includes($.).if({ NetAddr(ip, 50502) }, { ip.asString })
 		});
 		server.waitForBoot({
 			sponge = SpongeFeather(
@@ -180,7 +181,7 @@
 	};
 
 	(
-		netAddress: { netAddress },
+		netAddress: { sponge.notNil.if({ sponge.source }, { netAddress }) },
 		sponge: { sponge },
 		prep: { prep.value },
 		butts: { butts },
