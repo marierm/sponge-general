@@ -1,24 +1,7 @@
-// TEST
-x = {SinOsc.ar(([54,56,58,60]+12).midicps, 0, 0.1)}.play;
-x = {SinOsc.ar(([60]+12).midicps, 0, 0.1)}.play;
-x.free;
-x = { SinOsc.ar(Array.series(50, 60, 60).clump(2).flop;, 0, 0.1) }.play;
-x.free;
-s.meter;
-
-// Stop playback in harmo modes: does it work?
-// Find a way to make inheritance.
-
-// 1. Vaggione
-// 2. Reich
-// - Daniel Bélanger
-// - Lola
-// - Luigi
-// 3. Oliveros
 
 (
 {
-    ~stageCtl = NetAddr("localhost", 56666);
+  ~stageCtl = NetAddr("localhost", 56666);
 	~stageCtlFile = "stageDisplay.json".resolveRelative;
 	("open -a open-stage-control --args --port 8000 --send localhost:57120 --osc-port 56666 --load" + ~stageCtlFile).unixCmd;
 
@@ -40,22 +23,11 @@ s.meter;
 
 	s.sync;
 	1.wait;
-    ~ipsPrefix = "192.168.109.";
-    // ~ipsPrefix = "192.168.137.";
-	// ~ipsPrefix = "10.42.0.";
-    // ~spongeNames = ["stripes", "zebra", "flowers", "ana", "browne"];
-    // ~ips = [107, 108, 109, 103, 113];
-    ~ips = [114, 109];
-	// ~ips = [140];
-	// ~ips = [140, 191];
-    // ~ips = [62];
-    // ~spongeNames = ["rubik","zebra", "brown", "ana", "flowers"];
-    ~spongeNames = ["rubik","zebra"];
-    // ~spongeNames = ["rubik"];
-    ~classes = [~cSponge, ~cSponge];
-    // ~classes = [~cSponge];
+  ~ipsPrefix = "";
+  ~ips = [\B7F6];
+  ~spongeNames = ["rubik"];
+  ~classes = [~cSponge];
     ~transpose = [0, 0, 0, 0, 0];
-    // ~transpose = [0];
     ~sponges = IdentityDictionary.new();
 	~voices = IdentityDictionary.new();
 
@@ -94,7 +66,7 @@ s.meter;
 					[ \dn1, \fn2, \cn3, \an3, \gn2, \bn1, \en1 ].keynum,
 					[ \cn1, \en3, \fn2, \an1, \bn1, \gn2, \dn3 ].keynum
 				],
-                /*				chords: [ // POUR JOUER TOUS LES CRIS LES SOS (Pokemon sur ta DS)
+                /*				chords: [ // POUR JOUER TOUS LES CRIS LES SOS
 					[ \en1, \en2, \en3, \en3, \en2, \en1].keynum + ~transpose[j], //
 					[ \an1, \en2, \gn2, \an3, \cn3, \en3].keynum + ~transpose[j], // Am7  0001
 					[ \fn1, \cn2, \fn2, \an2, \cn3, \an3].keynum + ~transpose[j], // F    0010
@@ -219,28 +191,3 @@ s.meter;
 }.fork;
 )
 
-~sponges[\stripes_140].sponge.features[0].gui;
-~voices[\stripes_140][0]
-.interpolator.gui;
-
-
-.at(~stripes)[fmVoice].octVa;
-~voices[\stripes_103][0].looper.setQuant(0.5);
-~voices[\stripes_103][0].looper.quant;
-
-"prep/gui.scd".loadRelative;
-
-~gui = ~quintetGui.value([103], ["rubik"]);
-
-~gui.window.front;
-
-~gui = "prep/gui.scd".loadRelative;
-
-NetAddr.localAddr.sendMsg("/rubik_103/recor", 0)
-
-OSCFunc({ |msg|
-/*    {
-        octaveViews[i].string_(msg[1].asInteger.asString);
-    }.defer;*/
-    msg.postln;
-}, "" +/+ "moo")
