@@ -1,0 +1,3 @@
+[submodule "mmExtensions"]
+	path = mmExtensions
+	url = https://github.com/marierm/mmExtensions.git
