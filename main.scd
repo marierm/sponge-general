@@ -23,9 +23,8 @@
 
     s.sync;
     1.wait;
-    ~ipsPrefix = "";
-    ~ips = [\B7F6];
-    ~spongeNames = ["rubik"];
+    ~knownSponges = "sponges.scd".resolveRelative.load; // name -> end of MAC address
+    ~spongeNames = ["rubik"]; // names from sponges.scd
     ~classes = [~cSponge];
     ~transpose = [0, 0, 0, 0, 0];
     ~sponges = IdentityDictionary.new();
@@ -34,9 +33,12 @@
     // ~numDots = 32;  // For Pat's video.
     // ~dotArrays = Array.fill2D(~ips.size, ~numDots, {0});
     // ~patsAddress = NetAddr("224.0.0.1", 8888);
-    ~ips.do({ |i, j|
-        var sym = (~spongeNames[j]).asSymbol;
-        ~sponges.put( sym, ~classes[j].value( ~ipsPrefix ++ i, sym, Server.default ) );
+    ~spongeNames.do({ |name, j|
+        var sym = name.asSymbol;
+        ~knownSponges[sym].isNil.if({
+            ("Sponge" + name + "is not in sponges.scd: using the first sponge found.").warn;
+        });
+        ~sponges.put( sym, ~classes[j].value( ~knownSponges[sym], sym, Server.default ) );
         ~sponges[sym].prep; // The main is the first sponge: stripes
         s.sync;
         1.wait;
@@ -184,8 +186,8 @@
     // }.valueEnvir;
 
 
-    ~ips.do({ |i,j|
-        var sym = (~spongeNames[j]).asSymbol;
+    ~spongeNames.do({ |name, j|
+        var sym = name.asSymbol;
         ~sponges[sym].sponge.hold_(false);
     });
 }.fork;
