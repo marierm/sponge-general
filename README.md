@@ -271,5 +271,6 @@ Known issues / to clean up:
 - [ ] Later: a Norns as access point for the sponges.
 - [ ] Make an inventory of the existing sponges (sleeve name, MAC, hardware quirks).
 - [ ] Revive the Rzn and Pop voices.
+- [ ] Check that stopping loop playback works in harmo modes (an old open question).
 - [ ] Document the quintet (5 sponges) setup.
 - [ ] Write a performer guide (how to play the sponge), separate from this README.
