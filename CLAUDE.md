@@ -57,6 +57,7 @@ runs in Open Stage Control.
 
 ## Code conventions
 
+- `main.scd` is indented with 4 spaces, no tabs. (Other files still use tabs.)
 - "Classes" are **closures returning Events**, not real SC classes:
   `~cFoo = { arg ...; var state; var method = {...}; (method: {|self| method.value}, ...) }`.
   Files in `prep/` define them; `main.scd` loads them with `loadRelative`.
@@ -97,9 +98,10 @@ runs in Open Stage Control.
 
 ## Gotchas
 
-- `main.scd` and the other top-level `.scd` files are **interactive
-  documents**: scratch lines and test code sit around the main
-  `( { ... }.fork; )` block. Not meant to be run top to bottom.
+- `main.scd` contains only the boot block `( { ... }.fork; )`. Test and
+  logging snippets don't belong there: put them in a separate file. The other
+  top-level `.scd` files are still **interactive documents** (scratch lines
+  around a main block), not meant to be run top to bottom.
 - `cSponge.scd` repeats almost the same block for each mode (pitch/harmo ×
   FM/Rzn/Pop). A change to one mode usually has to be made in the others too.
 - Button numbering: 0–4 = left hand (modifiers in mode 0; button 4 = bit 0,
