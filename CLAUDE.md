@@ -23,10 +23,11 @@ runs in Open Stage Control.
 - `spongeCode/` (PlatformIO) is the canonical firmware; `spongeCode_arduino/` is legacy.
 - The FM voice is the one in active use. Rzn and Pop voices should be revived soon.
 - `piReaStream/` and `piano_stuff/` are experimental or unrelated: ignore them.
-- Planned: mmExtensions as a git submodule, WAVs to Git LFS, backups (`*~`,
-  `#*#`, `*.rpp-bak`) in `.gitignore`, credentials out of the firmware source,
-  runtime discovery of the computer instead of a hard-coded IP or multicast
-  (multicast was unreliable on Windows/macOS).
+- Done: mmExtensions is a git submodule, WAVs are in Git LFS (history
+  rewritten), editor/REAPER backups and `*.reapeaks` are ignored.
+- Planned: credentials out of the firmware source, runtime discovery of the
+  computer instead of a hard-coded IP or multicast (multicast was unreliable
+  on Windows/macOS).
 - Sponge identities aren't clearly inventoried yet. Names (rubik, zebra,
   stripes, ana, flowers, brown) come from the fabric sleeves; there are 4–5
   sponges left.
@@ -45,10 +46,19 @@ runs in Open Stage Control.
   `~voices[name]` is a List of voices (index 0 = FM, 1 = melo/rzn, 2 = pop,
   3 = flm player, 4 = feu player).
 - Real classes (`SpongeFeather`, `Feature`, `ButtonBank`, `ButtonInput`,
-  `Looper`, `PresetInterpolatorServer`) live in **mmExtensions**, a separate repo:
-  https://github.com/marierm/mmExtensions, installed at
-  `~/Library/Application Support/SuperCollider/Extensions/mmExtensions`
-  (a git clone). Look there when a class isn't defined here. It may need fixes too.
+  `Looper`, `PresetInterpolatorServer`) live in **mmExtensions**
+  (https://github.com/marierm/mmExtensions), a git submodule in
+  `mmExtensions/`. Look there when a class isn't defined here. It may need
+  fixes too: commit and push in the submodule first (its push URL is SSH,
+  its fetch URL is HTTPS), then commit the new submodule pointer here.
+- SuperCollider finds mmExtensions because `setup.scd` installs it as a local
+  quark (`Quarks.install(path)` adds it to the include paths in
+  `sclang_conf.yaml`). Quark dependencies are declared in
+  `mmExtensions/mmExtensions.quark` (MathLib, wslib, ddwCommon); this
+  project's own quarks (Ctk, wslib) are in `setup.scd`. If you add code that
+  uses a quark, add the quark to the right place.
+- Classes are compiled when sclang starts, so a change to a `.sc` file only
+  takes effect after a recompile of the class library.
 - Preset files `*.pri` are loaded with
   `("fm0*").resolveRelative.pathMatch.sort.last`, so the newest date wins.
   Keep the `prefix_YYYY-MM-DD.pri` naming.
