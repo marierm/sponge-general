@@ -125,12 +125,19 @@ macOS, Windows, Linux and Raspberry Pi.
 1. **Power on the sponge** and make sure it is on the same network as the
    computer, and that it sends to this computer's IP (see [Firmware](#firmware)).
 2. **Open `main.scd`** in SuperCollider.
-3. **Set the sponge's address and name** in the main block:
+3. **Say which sponge to use, and its name,** in the main block. The easiest
+   is the end of its MAC address: the 4 characters of its setup network name
+   (`sponge-B7F6` → `"B7F6"`). SuperCollider then finds the sponge on the
+   network, whatever its IP:
    ```supercollider
-   ~ipsPrefix   = "192.168.1.";
-   ~ips         = [74];          // last byte of the sponge's IP
+   ~ipsPrefix   = "";
+   ~ips         = ["B7F6"];      // end of the MAC address (or a full IP, with ~ipsPrefix = "")
    ~spongeNames = ["rubik"];     // name used for OSC addresses and in ~sponges / ~voices
    ```
+   `SpongeDiscovery.list;` posts the MAC address and IP of every sponge that
+   is waiting for a computer. A fixed IP still works (`~ipsPrefix =
+   "192.168.1."; ~ips = [78];`), and so does `nil` for "the first sponge
+   found".
    The name must match the addresses in `stageDisplay.json` (currently
    `/rubik` and `/zebra`) for the stage display to work.
 4. **Evaluate the main `{ ... }.fork` block.** It:
@@ -187,8 +194,20 @@ In mode 0, left-hand buttons are **modifiers** that make a binary "level"
 
 ## OSC reference
 
-**Sponge → computer** (`/sponge`, UDP port 50501, sent from port 50502,
-every 20 ms), nine integers:
+**Discovery** (firmware protocol version 1). No IP is configured anywhere:
+
+| Message | From → to | Arguments |
+|---|---|---|
+| `/sponge/hello` | sponge → broadcast, port 50501, every second while no computer is subscribed | MAC address (string), protocol version (int) |
+| `/sponge/subscribe` | computer → sponge, port 50502, every second | port to send the data to (int, normally 50501) |
+| `/sponge/unsubscribe` | computer → sponge, port 50502 | — |
+
+The sponge sends its data only to the last computer that subscribed. If no
+subscribe arrives for 3 seconds, it stops and says hello again.
+`SpongeFeather` (mmExtensions) does the computer's part.
+
+**Sponge → computer** (`/sponge`, sent by unicast to the subscriber, from
+port 50502, every 20 ms), nine integers:
 
 | Arg | Meaning |
 |---|---|
@@ -237,10 +256,6 @@ The serial monitor (115200 baud) shows what the sponge is doing.
 
 Known issues / to clean up:
 
-- The destination IP is **hard-coded** (currently multicast `224.0.0.1`).
-  Multicast works well on Linux but was unreliable on Windows (and probably
-  macOS). Planned: the sponge announces itself by broadcast, and the
-  computer subscribes to get the data by unicast.
 - Hardware differences between sponges (e.g. one sponge uses pin 13 instead of
   21 for a button) are handled by commenting/uncommenting lines.
 
@@ -251,7 +266,8 @@ Known issues / to clean up:
 - [x] Move `media/` and `samples/` to Git LFS.
 - [x] Ignore editor/REAPER backups (`*~`, `#*#`, `*.rpp-bak`, `*.RPP-bak`).
 - [x] Firmware: credentials out of the repo (set on the sponge with button 9 at power-on).
-- [ ] Firmware: runtime discovery of the computer, per-sponge config (PlatformIO environments).
+- [x] Discovery: the sponge says hello, the computer subscribes (no hard-coded IP).
+- [ ] Firmware: per-sponge config (PlatformIO environments).
 - [ ] Later: a Norns as access point for the sponges.
 - [ ] Make an inventory of the existing sponges (sleeve name, MAC, hardware quirks).
 - [ ] Revive the Rzn and Pop voices.
