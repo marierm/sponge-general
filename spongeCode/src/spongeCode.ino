@@ -27,13 +27,31 @@ const unsigned long connectTimeout = 15000;  // ms to try the stored network.
 const char* setupDomain = "192.168.1.1";  // Address of the setup page.
 void startSetupMode();
 
+// Discovery (protocol version 1). No destination IP is hard-coded:
+// - While no computer is subscribed, the sponge broadcasts
+//   /sponge/hello <mac address (string)> <protocol version (int)>
+//   to port 50501 every second.
+// - A computer sends /sponge/subscribe <port (int)> to the sponge's port
+//   50502, and repeats it every second. The sponge then sends /sponge data
+//   (unicast) to that computer's IP and the given port.
+// - Without a subscribe for subscribeTimeout ms, or after
+//   /sponge/unsubscribe, the sponge stops sending data and says hello again.
+//   The last computer to subscribe gets the data.
 WiFiUDP udp; // A UDP instance to let us send and receive packets over UDP
-// const IPAddress outIp(192,168,109,74); // remote IP of your computer
-//const IPAddress outIp(192,168,137,1); // remote IP of my superspot
-const IPAddress outIp(224,0,0,1); // remote IP for multicast
-//const IPAddress outIp(10,42,0,1); // remote IP of your computer
-const unsigned int outPort = 50501; // remote port to receive OSC
+const unsigned int helloPort = 50501; // where hello messages are broadcast
 const unsigned int localPort = 50502; // local port to listen for OSC packets
+const int protocolVersion = 1;
+const unsigned long helloInterval = 1000;     // ms
+const unsigned long subscribeTimeout = 3000;  // ms
+char macString[18];      // "AA:BB:CC:DD:EE:FF"
+IPAddress broadcastIp;
+IPAddress subscriberIp;
+unsigned int subscriberPort = 0;   // 0 = no subscriber
+unsigned long lastSubscribe = 0;
+unsigned long lastHello = 0;
+void onSubscribe(OSCMessage &msg);
+void onUnsubscribe(OSCMessage &msg);
+void sendHello();
 
 
 // const int butPins[10] = { 0,1,20,21,5,6,9,10,11,12 };
@@ -92,11 +110,22 @@ void setup(){
    Serial.print("SSID: ");
    Serial.println(WiFi.SSID());
 
-  // Serial.println("Starting UDP");
-  // udp.begin(localPort);
-  udp.beginMulti(outIp, localPort);
-  // Serial.print("Local port: ");
-  // Serial.println(localPort);
+  // WiFi101 returns the MAC address in reverse order.
+  uint8_t mac[6];
+  WiFi.macAddress(mac);
+  sprintf(macString, "%.2X:%.2X:%.2X:%.2X:%.2X:%.2X",
+          mac[5], mac[4], mac[3], mac[2], mac[1], mac[0]);
+  Serial.print("MAC address: ");
+  Serial.println(macString);
+
+  // Subnet broadcast address, e.g. 192.168.1.255.
+  IPAddress ip = WiFi.localIP();
+  IPAddress mask = WiFi.subnetMask();
+  for (int i = 0; i < 4; i++) {
+    broadcastIp[i] = ip[i] | ~mask[i];
+  }
+
+  udp.begin(localPort);
 
 
   delay(1000);
@@ -174,7 +203,8 @@ void loop(){
       message.fill(udp.read());
     }
     if (!message.hasError()) {
-      /* message.dispatch("/set_register", osc_set_register); */
+      message.dispatch("/sponge/subscribe", onSubscribe);
+      message.dispatch("/sponge/unsubscribe", onUnsubscribe);
     } else {
       error = message.getError();
       Serial.print("error: ");
@@ -189,8 +219,17 @@ void loop(){
   // Serial.print(SensorOne.readRawGyroY());
   // Serial.print(SensorOne.readRawGyroZ());
 
-  sendSpongeOSC();
-  
+  if (subscriberPort != 0 && millis() - lastSubscribe > subscribeTimeout) {
+    Serial.println("Subscription expired.");
+    subscriberPort = 0;
+  }
+  if (subscriberPort != 0) {
+    sendSpongeOSC();
+  } else if (millis() - lastHello >= helloInterval) {
+    sendHello();
+    lastHello = millis();
+  }
+
   // int anal0 = analogRead(1);
   // OSCBundle bndl;
 
@@ -245,6 +284,41 @@ void initAccelGyro(){
 }
 
 
+// /sponge/subscribe <port>: send data to the sender's IP on <port>.
+// Without a port argument, the sender's own port is used.
+void onSubscribe(OSCMessage &msg) {
+  IPAddress ip = udp.remoteIP();
+  unsigned int port = msg.isInt(0) ? msg.getInt(0) : udp.remotePort();
+  if (subscriberPort == 0 || ip != subscriberIp || port != subscriberPort) {
+    Serial.print("Subscribed: ");
+    Serial.print(ip);
+    Serial.print(":");
+    Serial.println(port);
+  }
+  subscriberIp = ip;
+  subscriberPort = port;
+  lastSubscribe = millis();
+}
+
+// /sponge/unsubscribe: stop sending data, if the sender is the subscriber.
+void onUnsubscribe(OSCMessage &msg) {
+  if (subscriberPort != 0 && udp.remoteIP() == subscriberIp) {
+    Serial.println("Unsubscribed.");
+    subscriberPort = 0;
+  }
+}
+
+// /sponge/hello <mac address> <protocol version>, broadcast on the subnet.
+void sendHello() {
+  OSCMessage msg("/sponge/hello");
+  msg.add(macString);
+  msg.add(protocolVersion);
+  udp.beginPacket(broadcastIp, helloPort);
+  msg.send(udp);
+  udp.endPacket();
+  msg.empty();
+}
+
 void sendSpongeOSC() {
   int compButVal=0; // composed into a single 32 bit integer (only 10 are used).
 
@@ -285,7 +359,7 @@ void sendSpongeOSC() {
   // msg.add(1).add(2).add(3).add(4).add(5).add(6).add(7).add(8).add(9).add(10).add(11).add(12); // 48 bytes of arbitrary ints.
   // Total size is 64 bytes. (excluding the UDP packet stuff)
   // time.add((uint32_t)micros() & 0xFFFF);
-  udp.beginPacket(outIp, outPort);
+  udp.beginPacket(subscriberIp, subscriberPort);
   // bndl.setTimetag(oscTime());
   msg.send(udp);
   udp.endPacket();
