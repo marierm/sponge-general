@@ -25,9 +25,22 @@ runs in Open Stage Control.
 - `piReaStream/` and `piano_stuff/` are experimental or unrelated: ignore them.
 - Done: mmExtensions is a git submodule, WAVs are in Git LFS (history
   rewritten), editor/REAPER backups and `*.reapeaks` are ignored.
-- Planned: credentials out of the firmware source, runtime discovery of the
-  computer instead of a hard-coded IP or multicast (multicast was unreliable
-  on Windows/macOS).
+- WiFi: no credentials in the firmware. The WINC1500 stores one network
+  (survives reflashing); button 9 held at power-on (or a failed connection)
+  starts provisioning mode (`sponge-XXXX` access point, page at
+  http://192.168.1.1). One stored network is enough for now: the author uses a
+  dedicated router at venues and the home router at home.
+- Planned: discovery instead of a hard-coded IP or multicast (multicast was
+  unreliable on Windows/macOS): the sponge broadcasts `/sponge/hello`, the
+  computer sends `/sponge/subscribe` to port 50502, and the data goes by
+  unicast. Per-sponge PlatformIO environments for hardware differences.
+- Later: port to a Norns acting as the access point the sponges join.
+- The provisioning "domain name" is set to `192.168.1.1` on purpose: the
+  WINC serves the page only when the Host header matches it, and a real name
+  needs DNS, which fails on clients with manual DNS (the author's Mac has
+  one), secure DNS or a VPN.
+- Button numbering: "button n" means SuperCollider's numbering (bit n of the
+  buttons value), which is `butPins[9 - n]` in the firmware.
 - Sponge identities aren't clearly inventoried yet. Names (rubik, zebra,
   stripes, ana, flowers, brown) come from the fabric sleeves; there are 4–5
   sponges left.
