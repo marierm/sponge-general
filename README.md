@@ -217,12 +217,31 @@ cd spongeCode
 pio run -t upload
 ```
 
+### Connecting a sponge to a WiFi network
+
+No WiFi credentials are in the code. The WiFi module keeps the last network
+it joined in its own memory, which survives firmware uploads. It remembers
+only one network.
+
+To set or change the network:
+
+1. Hold **button 9** (right hand, finger 1) while powering on the sponge.
+   Setup mode also starts by itself if the stored network can't be joined
+   within 15 seconds.
+2. The sponge becomes an open WiFi network named `sponge-XXXX` (the last 4
+   characters of its MAC address). Join it from a phone or a computer.
+3. Open <http://192.168.1.1>, enter the network name and its password, and
+   press *Connect*.
+4. The sponge saves it and joins it. It will join it again at every power-on.
+
+The serial monitor (115200 baud) shows what the sponge is doing.
+
 Known issues / to clean up:
 
-- The WiFi SSID/password and the destination IP are **hard-coded**. Multicast
-  (`224.0.0.1`) works well on Linux but was unreliable on Windows (and probably
-  macOS). We need a way to find the destination at runtime that works on every
-  platform, and a way to keep credentials out of the repo.
+- The destination IP is **hard-coded** (currently multicast `224.0.0.1`).
+  Multicast works well on Linux but was unreliable on Windows (and probably
+  macOS). Planned: the sponge announces itself by broadcast, and the
+  computer subscribes to get the data by unicast.
 - Hardware differences between sponges (e.g. one sponge uses pin 13 instead of
   21 for a button) are handled by commenting/uncommenting lines.
 - The Arduino IDE copy in `spongeCode_arduino/` has drifted from the
@@ -234,7 +253,9 @@ Known issues / to clean up:
 - [x] Add mmExtensions as a git submodule; pin the quarks actually needed.
 - [x] Move `media/` and `samples/` to Git LFS.
 - [x] Ignore editor/REAPER backups (`*~`, `#*#`, `*.rpp-bak`, `*.RPP-bak`).
-- [ ] Firmware: runtime discovery of the computer, credentials out of the repo, per-sponge config.
+- [x] Firmware: credentials out of the repo (set on the sponge with button 9 at power-on).
+- [ ] Firmware: runtime discovery of the computer, per-sponge config (PlatformIO environments).
+- [ ] Later: a Norns as access point for the sponges.
 - [ ] Make an inventory of the existing sponges (sleeve name, MAC, hardware quirks).
 - [ ] Revive the Rzn and Pop voices.
 - [ ] Document the quintet (5 sponges) setup.
