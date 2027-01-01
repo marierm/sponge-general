@@ -1,6 +1,9 @@
 
 
 (
+\SpongeFeather.asClass.isNil.if({
+	"mmExtensions not found: run setup.scd, then recompile the class library.".warn;
+});
 Platform.case(
 	\osx, {
 		ServerOptions.devices.includesEqual("BlackHole 64ch").if({
