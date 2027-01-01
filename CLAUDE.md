@@ -31,10 +31,17 @@ runs in Open Stage Control.
   starts provisioning mode (`sponge-XXXX` access point, page at
   http://192.168.1.1). One stored network is enough for now: the author uses a
   dedicated router at venues and the home router at home.
-- Planned: discovery instead of a hard-coded IP or multicast (multicast was
-  unreliable on Windows/macOS): the sponge broadcasts `/sponge/hello`, the
-  computer sends `/sponge/subscribe` to port 50502, and the data goes by
-  unicast. Per-sponge PlatformIO environments for hardware differences.
+- Discovery (protocol v1, done): the sponge broadcasts `/sponge/hello <mac>
+  <version>` to port 50501 until someone sends `/sponge/subscribe <port>` to
+  its port 50502; then it sends `/sponge` data by unicast to the last
+  subscriber, until 3 s without a subscribe (or `/sponge/unsubscribe`).
+  Broadcast/multicast is only for discovery: over WiFi they're sent at the
+  lowest rate without retries, which is why multicast data was unreliable.
+  `SpongeFeather(path, source)`: `source` is a NetAddr (fixed IP), a MAC
+  string or its end (e.g. `"B7F6"`, from the `sponge-B7F6` setup network),
+  or nil (first unclaimed sponge). `cSponge` passes strings without a dot
+  as a MAC. `SpongeDiscovery.list` posts sponges that are saying hello.
+- Planned: per-sponge PlatformIO environments for hardware differences.
 - Later: port to a Norns acting as the access point the sponges join.
 - The provisioning "domain name" is set to `192.168.1.1` on purpose: the
   WINC serves the page only when the Host header matches it, and a real name
