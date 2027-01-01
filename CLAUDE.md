@@ -20,7 +20,8 @@ runs in Open Stage Control.
 - Documentation scope right now: `main.scd` with **one** sponge. Quintet docs come later.
 - README is in **English**, for the author and collaborators. Performer
   instructions (how to play) go in a **separate** document, not the README.
-- `spongeCode/` (PlatformIO) is the canonical firmware; `spongeCode_arduino/` is legacy.
+- `spongeCode/` (PlatformIO) is the only firmware. The old Arduino IDE copy
+  (`spongeCode_arduino/`) was deleted; it's in git history if ever needed.
 - The FM voice is the one in active use. Rzn and Pop voices should be revived soon.
 - `piReaStream/` and `piano_stuff/` are experimental or unrelated: ignore them.
 - Done: mmExtensions is a git submodule, WAVs are in Git LFS (history

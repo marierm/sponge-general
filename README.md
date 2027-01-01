@@ -78,7 +78,6 @@ yet — see [Roadmap](#roadmap)).
 | `mmExtensions/` | Git submodule: [mmExtensions](https://github.com/marierm/mmExtensions), the SuperCollider classes this project is built on. |
 | `setup.scd` | One-time setup: installs mmExtensions and the quarks. |
 | `spongeCode/` | **Current firmware** (PlatformIO, Adafruit Feather M0). |
-| `spongeCode_arduino/` | Older Arduino IDE version of the firmware. Superseded by `spongeCode/`. |
 | `media/`, `samples/` | Audio files (WAVs stored in Git LFS). |
 | `instructions.org` / `.pdf` | Old (2017) French user guide. Partly out of date. |
 | `solo.scd`, `mainGras.scd`, `kidsVivier.scd`, `installation.scd`, `synths.scd` | Other/older setups. Not documented here yet. |
@@ -244,8 +243,6 @@ Known issues / to clean up:
   computer subscribes to get the data by unicast.
 - Hardware differences between sponges (e.g. one sponge uses pin 13 instead of
   21 for a button) are handled by commenting/uncommenting lines.
-- The Arduino IDE copy in `spongeCode_arduino/` has drifted from the
-  PlatformIO version.
 
 ## Roadmap
 
