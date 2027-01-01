@@ -79,6 +79,7 @@ yet — see [Roadmap](#roadmap)).
 | `mmExtensions/` | Git submodule: [mmExtensions](https://github.com/marierm/mmExtensions), the SuperCollider classes this project is built on. |
 | `setup.scd` | One-time setup: installs mmExtensions and the quarks. |
 | `sponges.scd` | The known sponges: name → end of MAC address. See [The sponges](#the-sponges). |
+| `lineCheck.scd` | Quick audio test: plays a chord to check the outputs and routing. |
 | `spongeCode/` | **Current firmware** (PlatformIO, Adafruit Feather M0). |
 | `media/`, `samples/` | Audio files (WAVs stored in Git LFS). |
 | `instructions.org` / `.pdf` | Old (2017) French user guide. Partly out of date. |
