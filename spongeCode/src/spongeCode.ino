@@ -16,18 +16,16 @@ const byte ESC=219;
 const byte ESC_END=220;
 const byte ESC_ESC=221;
 
-// const char* ssid     = "martinOSC";
-// const char* password = "";
-// const char* ssid     = "mmLinksysEA7500-2.4";
-// const char* ssid     = "sideroxylon";
-// const char* password = "ddcgrvc4zw";
-
-const char* ssid     = "fpTubeRouter-2.4";
-const char* password = "=OKI/*$9-W";
-
-//const char* ssid     = "spot";
-//const char* password = "superspot";
-
+// WiFi credentials are not in the code. The WiFi module (ATWINC1500) stores
+// the last network it joined in its own flash; this survives firmware uploads.
+// To set or change the network, hold button 9 while powering on the sponge:
+// it becomes an open access point named "sponge-XXXX" with a setup page at
+// http://192.168.1.1 where you enter the network name and password.
+// Setup mode also starts if the stored network can't be joined.
+const int setupButton = 9;  // Button number as seen in SuperCollider.
+const unsigned long connectTimeout = 15000;  // ms to try the stored network.
+const char* setupDomain = "192.168.1.1";  // Address of the setup page.
+void startSetupMode();
 
 WiFiUDP udp; // A UDP instance to let us send and receive packets over UDP
 // const IPAddress outIp(192,168,109,74); // remote IP of your computer
@@ -64,17 +62,23 @@ void setup(){
   /* Wire.begin(); */
 
   delay(100);
-  // We start by connecting to a WiFi network
- 
 
-   Serial.println();
-   Serial.print("Connecting to ");
-   Serial.println(ssid);
+  // Buttons are wired to ground (pressed = LOW). Button n in SuperCollider
+  // is bit n of the buttons value, which comes from butPins[9 - n].
+  if (digitalRead(butPins[9 - setupButton]) == LOW) {
+    Serial.println("Setup button held.");
+    startSetupMode();
+  } else {
+    Serial.println("Connecting to the stored network...");
+    WiFi.setTimeout(connectTimeout);
+    if (WiFi.begin() != WL_CONNECTED) {  // No arguments: use stored credentials.
+      Serial.println("Could not join the stored network.");
+      startSetupMode();
+    }
+  }
 
-  // WiFi.begin(ssid);
-  WiFi.begin(ssid,password);
-  // WiFi.beginProvision();
-  
+  // In setup mode, this waits until the network is entered on the setup page;
+  // the WiFi library then saves it and connects.
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.write(END);
@@ -118,6 +122,47 @@ void setup(){
     Serial.println("Sensor with CS @ Pin 19 (A5) started.");
     Serial.write(END);
   }
+}
+
+// Start the WiFi module's provisioning mode: an open access point named
+// "sponge-XXXX" (last 4 hex digits of the MAC address) serving a setup page at
+// http://192.168.1.1. WiFi.beginProvision() would first try the stored network
+// again, so the driver is called directly, with the same settings the WiFi101
+// library uses. The library's callback still saves the credentials and
+// connects once the form is submitted.
+void startSetupMode() {
+  uint8_t mac[6];
+  char apName[16];
+  tstrM2MAPConfig apConfig;
+
+  WiFi.status();  // Initializes the WiFi module if needed.
+  WiFi.macAddress(mac);
+  sprintf(apName, "sponge-%.2X%.2X", mac[1], mac[0]);
+
+  memset(&apConfig, 0, sizeof(apConfig));
+  strcpy((char *)apConfig.au8SSID, apName);
+  apConfig.u8ListenChannel = 1;
+  apConfig.u8SecType = M2M_WIFI_SEC_OPEN;
+  apConfig.u8SsidHide = SSID_MODE_VISIBLE;
+  apConfig.au8DHCPServerIP[0] = 192;
+  apConfig.au8DHCPServerIP[1] = 168;
+  apConfig.au8DHCPServerIP[2] = 1;
+  apConfig.au8DHCPServerIP[3] = 1;
+
+  WiFi.disconnect();
+  // The module serves the page only when the browser's Host header matches
+  // this "domain name", and redirects every other request to it. Using the
+  // IP address itself means http://192.168.1.1 works directly, with no DNS
+  // lookup: a name like "setup.sponge" fails on devices with a manually set
+  // DNS server, secure DNS or a VPN.
+  if (m2m_wifi_start_provision_mode(&apConfig, (char *)setupDomain, 1) < 0) {
+    Serial.println("Could not start setup mode.");
+    return;
+  }
+  Serial.print("Setup mode: join the WiFi network ");
+  Serial.print(apName);
+  Serial.print(" and open http://");
+  Serial.println(setupDomain);
 }
 
 void loop(){
