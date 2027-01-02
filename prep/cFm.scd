@@ -2,7 +2,9 @@
 // Needs a path to an interpolator, a sponge, list of notes and list of chords.
 
 ~cFmManager = {
-	arg interpolatorPath, cSponge, notes, chords, outBus=0, fsrMuteThreshold=0.85, fmId=20, relTime=0.2, server, withLoop=true, stageCtl;
+	// target: where the voice's group goes (a Group or Server; nil = default group).
+	// looperNumLoops, looperBufDur: number and length (s) of the looper's buffers.
+	arg interpolatorPath, cSponge, notes, chords, outBus=0, fsrMuteThreshold=0.85, fmId=20, relTime=0.2, server, withLoop=true, stageCtl, target, looperNumLoops=30, looperBufDur=45;
 	var interpolator, frozen = false, numInterpolatorDim = 6, numAccelAxes = 6;
 	var numFSR = 2, numNotes;
 	var ampBus, globalAmpBus, group, inputs, damper, ampExtractor, globalAmp;
@@ -120,7 +122,7 @@
 
 		ampBus = Bus.control(s, numAccelAxes);
 		globalAmpBus = Bus.control(s, 1);
-		group = Group.tail();
+		group = Group.tail(target);
 		damperBus = Bus.control(server, numFSR);
 		damperInA = sponge[\fsr1].bus;
 		damperInB = sponge[\fsr2].bus;
@@ -138,7 +140,10 @@
 				lag: looperXfade,
 				server: server,
 				defName: defName,
-                stageCtl: stageCtl
+                stageCtl: stageCtl,
+				target: target,
+				numLoops: looperNumLoops,
+				bufDur: looperBufDur
 			);
 			myLooper.prep;
 		};

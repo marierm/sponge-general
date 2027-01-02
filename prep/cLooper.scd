@@ -1,5 +1,6 @@
 ~cLooper = {
-	arg inBus, id=0, outBus=0, numChan=2, lag=1.0, bufDur=45, numLoops=30, server, defName, stageCtl;
+	// target: where the recorder goes (a Group or Server; nil = default group).
+	arg inBus, id=0, outBus=0, numChan=2, lag=1.0, bufDur=45, numLoops=30, server, defName, stageCtl, target;
 	var isRec, isPlaying, recBuffers, bus;
 	var recLev = 0.9, preLev = 0.9;
 	var oscFunc, recorder, loopPlayers;
@@ -178,7 +179,7 @@
 				", but it is already playing.".postln;
 			}, {
 				TempoClock.play({
-					recorder = Synth.tail(server, \loopRecorder, [
+					recorder = Synth.tail(target ? server, \loopRecorder, [
 						\in, inBus,
 						\buf, recBuffers[nextLoopId],
 						\id, id,
